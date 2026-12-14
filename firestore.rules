@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 16 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.workspaceMode in ['FARMER', 'SELLER', 'BUYER'] &&
+             data.districtKey is string && data.districtKey.size() >= 1 && data.districtKey.size() <= 40 &&
+             data.pinCode is string && data.pinCode.size() <= 10 &&
+             data.passwordHash is string && data.passwordHash.size() <= 128 &&
+             data.passwordSalt is string && data.passwordSalt.size() <= 64 &&
+             data.biometricOptIn is bool &&
+             data.subscriptionPlan in ['FREE', 'PRO_MONTHLY', 'PRO_ANNUAL'] &&
+             data.proExpiryDateMillis is int && data.proExpiryDateMillis >= 0 &&
+             (!('farmLat' in data) || (data.farmLat is number && data.farmLat >= -90 && data.farmLat <= 90)) &&
+             (!('farmLng' in data) || (data.farmLng is number && data.farmLng >= -180 && data.farmLng <= 180)) &&
+             data.farmLocationLabel is string && data.farmLocationLabel.size() <= 160 &&
+             data.lastBackupEpochMs is int && data.lastBackupEpochMs >= 0;
+    }
+
+    function isValidCloudSyncRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.mobileNumber is string && data.mobileNumber.size() <= 16 &&
+             data.recordKind in ['BATCH_CHECK', 'LEDGER', 'FLUSH_BATCH', 'MILESTONE', 'MARKET_LISTING', 'MARKET_ORDER'] &&
+             data.localId is int && data.localId >= 0 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.varietyKey is string && data.varietyKey.size() <= 40 &&
+             data.statusLabel is string && data.statusLabel.size() <= 80 &&
+             data.numericPrimary is number &&
+             data.numericSecondary is number &&
+             data.timestampEpochMs is int && data.timestampEpochMs >= 0 &&
+             data.details is map && data.details.size() <= 35 &&
+             data.checklistDone is list && data.checklistDone.size() <= 20 &&
+             (data.checklistDone.size() == 0 || data.checklistDone[0] is int);
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'mobileNumber', 'fullName', 'workspaceMode',
+                         'districtKey', 'pinCode', 'passwordHash', 'passwordSalt',
+                         'biometricOptIn', 'subscriptionPlan', 'proExpiryDateMillis',
+                         'farmLocationLabel', 'lastBackupEpochMs', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'mobileNumber', 'fullName', 'workspaceMode',
+                         'districtKey', 'pinCode', 'passwordHash', 'passwordSalt',
+                         'biometricOptIn', 'subscriptionPlan', 'proExpiryDateMillis',
+                         'farmLat', 'farmLng', 'farmLocationLabel', 'lastBackupEpochMs',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'mobileNumber', 'fullName', 'workspaceMode', 'districtKey', 'pinCode',
+                         'passwordHash', 'passwordSalt', 'biometricOptIn', 'subscriptionPlan',
+                         'proExpiryDateMillis', 'farmLat', 'farmLng', 'farmLocationLabel',
+                         'lastBackupEpochMs', 'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /farm_records/{recordId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'mobileNumber', 'recordKind', 'localId', 'title',
+                           'varietyKey', 'statusLabel', 'numericPrimary', 'numericSecondary',
+                           'timestampEpochMs', 'details', 'checklistDone', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'mobileNumber', 'recordKind', 'localId', 'title',
+                           'varietyKey', 'statusLabel', 'numericPrimary', 'numericSecondary',
+                           'timestampEpochMs', 'details', 'checklistDone', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidCloudSyncRecord(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(recordId) &&
+                         isValidCloudSyncRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'mobileNumber', 'recordKind', 'localId', 'title', 'varietyKey',
+                           'statusLabel', 'numericPrimary', 'numericSecondary', 'timestampEpochMs',
+                           'details', 'checklistDone', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(recordId);
+      }
+    }
+  }
+}

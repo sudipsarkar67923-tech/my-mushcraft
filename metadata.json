@@ -1,0 +1,6 @@
+{
+  "name": "MushCraft",
+  "description": "3-in-1 mushroom cultivation AI, biosecurity geofence, chemical pasteurisation calculator, weather shield, Krishi news, and Bengal marketplace for Farmers, Sellers, and Buyers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

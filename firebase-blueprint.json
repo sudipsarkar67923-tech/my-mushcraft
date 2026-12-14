@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated MushCraft user profile with Indian mobile identity, salted password hash, biometric preference, Pro subscription status, and farm GPS metadata.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this profile"
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Normalized +91 Indian 10-digit mobile number"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Farmer, Seller, or Buyer display name"
+        },
+        "workspaceMode": {
+          "type": "string",
+          "enum": ["FARMER", "SELLER", "BUYER"],
+          "description": "Selected MushCraft workspace mode"
+        },
+        "districtKey": {
+          "type": "string",
+          "description": "West Bengal district enum key"
+        },
+        "pinCode": {
+          "type": "string",
+          "description": "6-digit West Bengal Pin Code"
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "Salted SHA-256 hex digest for mobile+password login verification"
+        },
+        "passwordSalt": {
+          "type": "string",
+          "description": "Random hex salt for password digest"
+        },
+        "biometricOptIn": {
+          "type": "boolean",
+          "description": "Whether device fingerprint/face quick unlock is enabled"
+        },
+        "subscriptionPlan": {
+          "type": "string",
+          "enum": ["FREE", "PRO_MONTHLY", "PRO_ANNUAL"],
+          "description": "Active MushCraft subscription tier"
+        },
+        "proExpiryDateMillis": {
+          "type": "integer",
+          "description": "Epoch millis when Pro access or Supply Kit bonus expires"
+        },
+        "farmLat": {
+          "type": "number",
+          "description": "Optional saved shed GPS latitude"
+        },
+        "farmLng": {
+          "type": "number",
+          "description": "Optional saved shed GPS longitude"
+        },
+        "farmLocationLabel": {
+          "type": "string",
+          "description": "Human-readable shed GPS label"
+        },
+        "lastBackupEpochMs": {
+          "type": "integer",
+          "description": "Client epoch millis of the latest completed backup"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "mobileNumber",
+        "fullName",
+        "workspaceMode",
+        "districtKey",
+        "pinCode",
+        "passwordHash",
+        "passwordSalt",
+        "biometricOptIn",
+        "subscriptionPlan",
+        "proExpiryDateMillis",
+        "farmLocationLabel",
+        "lastBackupEpochMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CloudSyncRecord": {
+      "title": "CloudSyncRecord",
+      "description": "User-scoped MushCraft farm batch, scan result, flush cycle, profit ledger, milestone, market listing, or order backed up to Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID owning this record"
+        },
+        "mobileNumber": {
+          "type": "string",
+          "description": "Associated +91 mobile number"
+        },
+        "recordKind": {
+          "type": "string",
+          "enum": [
+            "BATCH_CHECK",
+            "LEDGER",
+            "FLUSH_BATCH",
+            "MILESTONE",
+            "MARKET_LISTING",
+            "MARKET_ORDER"
+          ],
+          "description": "Entity type stored in this cloud backup record"
+        },
+        "localId": {
+          "type": "integer",
+          "description": "Local Room primary key ID"
+        },
+        "title": {
+          "type": "string",
+          "description": "Batch name, order code, or milestone title"
+        },
+        "varietyKey": {
+          "type": "string",
+          "description": "MushroomVariety enum key"
+        },
+        "statusLabel": {
+          "type": "string",
+          "description": "Stage, status badge, or order status"
+        },
+        "numericPrimary": {
+          "type": "number",
+          "description": "Primary numeric metric (health score, yield kg, or total INR)"
+        },
+        "numericSecondary": {
+          "type": "number",
+          "description": "Secondary numeric metric (revenue INR, price INR, or temp)"
+        },
+        "timestampEpochMs": {
+          "type": "integer",
+          "description": "Record timestamp in epoch milliseconds"
+        },
+        "details": {
+          "type": "object",
+          "description": "Structured native key-value map of entity attributes"
+        },
+        "checklistDone": {
+          "type": "array",
+          "description": "Completed checklist indices"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp written via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp written via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "mobileNumber",
+        "recordKind",
+        "localId",
+        "title",
+        "varietyKey",
+        "statusLabel",
+        "numericPrimary",
+        "numericSecondary",
+        "timestampEpochMs",
+        "details",
+        "checklistDone",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Authenticated grower, seller, or buyer profile and Pro subscription backup."
+    },
+    "/users/{userId}/farm_records/{recordId}": {
+      "schema": {
+        "$ref": "#/entities/CloudSyncRecord"
+      },
+      "description": "User-scoped cloud backup records for batches, AI scans, flush timers, profit ledger, listings, and orders."
+    }
+  }
+}

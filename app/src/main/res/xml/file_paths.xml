@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="camera_images" path="camera_photos/" />
+    <files-path name="saved_thumbnails" path="batch_photos/" />
+    <cache-path name="csv_exports" path="exports/" />
+    <cache-path name="video_notes" path="video_notes/" />
+    <files-path name="saved_videos" path="video_notes/" />
+</paths>
